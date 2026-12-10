@@ -1,0 +1,218 @@
+{
+  "name": "Slope Harbor",
+  "project_shape": "library",
+  "modules": [
+    {
+      "id": "observations",
+      "responsibility": "校验测量算子",
+      "path": "src/observations"
+    },
+    {
+      "id": "prior",
+      "responsibility": "维护核和均值的数学定义",
+      "path": "src/prior"
+    },
+    {
+      "id": "matrix",
+      "responsibility": "构造训练协方差和三角分解",
+      "path": "src/matrix"
+    },
+    {
+      "id": "model",
+      "responsibility": "训练、留一和似然",
+      "path": "src/model"
+    },
+    {
+      "id": "integral",
+      "responsibility": "区域求积投影与联合总量",
+      "path": "src/integral"
+    },
+    {
+      "id": "posterior",
+      "responsibility": "点请求、对比、区间及抽样",
+      "path": "src/posterior"
+    },
+    {
+      "id": "validation",
+      "responsibility": "测量级留出评价",
+      "path": "src/validation"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "integral",
+      "name": "区域联合量",
+      "entry": "fitIntegral().integrate",
+      "module_ids": [
+        "model",
+        "integral",
+        "prior",
+        "matrix"
+      ],
+      "steps": [
+        "按每轴构建张量节点",
+        "用训练投影和双积分形成联合量"
+      ],
+      "success": "相邻区合并满足均值和方差可加恒等式",
+      "failure": "反向区域边界拒绝",
+      "verification": "npm run demo -- integral"
+    },
+    {
+      "id": "refinement",
+      "name": "阶数精度对照",
+      "entry": "fitIntegral().refine",
+      "module_ids": [
+        "model",
+        "integral",
+        "prior",
+        "matrix"
+      ],
+      "steps": [
+        "用粗阶形成联合量",
+        "用细阶重算矩阵差"
+      ],
+      "success": "报告阶数、节点数及均值和协方差差",
+      "failure": "倒置阶数拒绝",
+      "verification": "npm run demo -- refinement"
+    },
+    {
+      "id": "contrast",
+      "name": "区域线性对比",
+      "entry": "linearContrast",
+      "module_ids": [
+        "integral",
+        "posterior",
+        "matrix",
+        "model"
+      ],
+      "steps": [
+        "构造完全重叠区域",
+        "计算带符号差值"
+      ],
+      "success": "均值与方差均为零",
+      "failure": "不合法系数维数拒绝",
+      "verification": "npm run demo -- contrast"
+    },
+    {
+      "id": "draws",
+      "name": "相关后验抽样",
+      "entry": "drawPosterior",
+      "module_ids": [
+        "model",
+        "integral",
+        "posterior",
+        "matrix"
+      ],
+      "steps": [
+        "输入重复区域的退化协方差",
+        "检查同种子抽样"
+      ],
+      "success": "重复区域在每次抽样完全一致",
+      "failure": "非法样本数拒绝",
+      "verification": "npm run demo -- draws"
+    },
+    {
+      "id": "bands",
+      "name": "后验边缘区间",
+      "entry": "credibleBands",
+      "module_ids": [
+        "prior",
+        "model",
+        "integral",
+        "posterior"
+      ],
+      "steps": [
+        "对联合分布取边缘方差",
+        "以指定倍率求区间"
+      ],
+      "success": "区间宽度为四倍标准差",
+      "failure": "非法倍率拒绝",
+      "verification": "npm run demo -- bands"
+    },
+    {
+      "id": "direction",
+      "name": "点值与方向算子",
+      "entry": "fitIntegral().points",
+      "module_ids": [
+        "model",
+        "observations",
+        "posterior",
+        "prior"
+      ],
+      "steps": [
+        "用混合证据拟合",
+        "在同一点换方向和缩放"
+      ],
+      "success": "缩放方向时均值与互协方差相应缩放",
+      "failure": "零方向拒绝",
+      "verification": "npm run demo -- direction"
+    },
+    {
+      "id": "holdout",
+      "name": "独立观测评价",
+      "entry": "fitIntegral().validate",
+      "module_ids": [
+        "model",
+        "observations",
+        "posterior",
+        "validation"
+      ],
+      "steps": [
+        "生成带噪观测的后验",
+        "计算留出预测损失"
+      ],
+      "success": "返回有限测量损失",
+      "failure": "拟合中 ID 重叠拒绝",
+      "verification": "npm run demo -- holdout"
+    },
+    {
+      "id": "leaveone",
+      "name": "逐条留一",
+      "entry": "fitIntegral().leaveOneOut",
+      "module_ids": [
+        "model",
+        "prior",
+        "matrix",
+        "posterior"
+      ],
+      "steps": [
+        "从训练精度对角推导预测",
+        "与独立重拟合比较"
+      ],
+      "success": "留一均值和测量方差一致",
+      "failure": "输入证据不足时拒绝空拟合",
+      "verification": "npm run demo -- leaveone"
+    },
+    {
+      "id": "factor",
+      "name": "因子稳定性和似然",
+      "entry": "fitIntegral().diagnostics",
+      "module_ids": [
+        "model",
+        "observations",
+        "matrix",
+        "prior"
+      ],
+      "steps": [
+        "加入重复零噪观测",
+        "检查抖动、分解误差和似然"
+      ],
+      "success": "触发抖动且重构误差小于 1e-8",
+      "failure": "不可接受的抖动配置拒绝",
+      "verification": "npm run demo -- factor"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "跨区协方差影响总量方差",
+      "仅比较均值会漏掉相关性误差",
+      "忽略交叉项会给同一区域之差虚假方差",
+      "半正定退化是合法结构，不能添加虚假独立噪声",
+      "不能把跨区协方差当边缘方差",
+      "方向符号错误会改变平均值和相关性",
+      "潜变量方差与测量噪声共同决定留出损失",
+      "留一用测量方差，不能直接用潜变量方差",
+      "恢复分解仍要报告改变的训练协方差"
+    ]
+  }
+}

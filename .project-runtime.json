@@ -1,0 +1,48 @@
+{
+  "project_shape": "library",
+  "language": "JavaScript (ESM)",
+  "runtime": "Node.js 20.20.2",
+  "source_extensions": [
+    ".js"
+  ],
+  "build_command": "npm run build",
+  "testing": "deferred",
+  "workflow_checks": [
+    {
+      "workflow_id": "integral",
+      "command": "npm run demo -- integral"
+    },
+    {
+      "workflow_id": "refinement",
+      "command": "npm run demo -- refinement"
+    },
+    {
+      "workflow_id": "contrast",
+      "command": "npm run demo -- contrast"
+    },
+    {
+      "workflow_id": "draws",
+      "command": "npm run demo -- draws"
+    },
+    {
+      "workflow_id": "bands",
+      "command": "npm run demo -- bands"
+    },
+    {
+      "workflow_id": "direction",
+      "command": "npm run demo -- direction"
+    },
+    {
+      "workflow_id": "holdout",
+      "command": "npm run demo -- holdout"
+    },
+    {
+      "workflow_id": "leaveone",
+      "command": "npm run demo -- leaveone"
+    },
+    {
+      "workflow_id": "factor",
+      "command": "npm run demo -- factor"
+    }
+  ]
+}
